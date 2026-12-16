@@ -27,8 +27,34 @@ interface Item {
   ukuran: string;
 }
 
-export async function GET() {
+function jenisFromGender(g: string) {
+  const s = g.toLowerCase();
+  if (s.startsWith("p") || s.includes("perempuan") || s.includes("wanita")) return "Putri";
+  return "Putra";
+}
+
+export async function GET(req: NextRequest) {
   try {
+    const mode = req.nextUrl.searchParams.get("mode");
+    if (mode === "siswa") {
+      const rows = await getSheetValues("Master_Kelas_Santri!A2:C3000");
+      const kelasFilter = (req.nextUrl.searchParams.get("kelas") || "").trim();
+      const clean = (v: unknown) => String(v ?? "").replace(/ /g, " ").trim();
+      const all = rows
+        .map((r) => ({ kelas: clean(r[0]), nama: clean(r[1]), jenis: jenisFromGender(clean(r[2])) }))
+        .filter((r) => r.kelas && r.nama);
+      if (!kelasFilter) {
+        const kelas = [...new Set(all.map((r) => r.kelas))].sort((a, b) =>
+          a.localeCompare(b, "id", { numeric: true })
+        );
+        return NextResponse.json({ success: true, kelas });
+      }
+      const siswa = all
+        .filter((r) => r.kelas === kelasFilter)
+        .sort((a, b) => a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }));
+      return NextResponse.json({ success: true, siswa });
+    }
+
     await ensureSheet();
     const rows = await getSheetValues(`${SHEET}!A2:H2000`);
     const data = rows
