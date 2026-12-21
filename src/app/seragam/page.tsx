@@ -13,6 +13,7 @@ interface Siswa {
   jenis: string;
 }
 interface Pesanan extends Siswa {
+  rowIndex: number;
   waktu: string;
   walas: string;
   ukuran: string;
@@ -141,7 +142,28 @@ export default function SeragamPage() {
   );
 
   if (!loggedIn) {
-    return (
+    const toggleBayar = async (p: Pesanan) => {
+    const nextStatus = p.status === "Sudah Bayar" ? "Belum" : "Sudah Bayar";
+    try {
+      const res = await fetch("/api/seragam", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rowIndex: p.rowIndex, status: nextStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPesanan((prev) =>
+          prev.map((item) =>
+            item.rowIndex === p.rowIndex ? { ...item, status: nextStatus } : item
+          )
+        );
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
       <main className="mx-auto max-w-md px-4 py-10">
         {header}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -166,6 +188,27 @@ export default function SeragamPage() {
       </main>
     );
   }
+
+  const toggleBayar = async (p: Pesanan) => {
+    const nextStatus = p.status === "Sudah Bayar" ? "Belum" : "Sudah Bayar";
+    try {
+      const res = await fetch("/api/seragam", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rowIndex: p.rowIndex, status: nextStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPesanan((prev) =>
+          prev.map((item) =>
+            item.rowIndex === p.rowIndex ? { ...item, status: nextStatus } : item
+          )
+        );
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 pb-32">
@@ -196,7 +239,28 @@ export default function SeragamPage() {
             {shown.map((s) => {
               const done = sudahPesan.has(s.nama.toLowerCase());
               const on = pilih[s.nama] !== undefined;
-              return (
+              const toggleBayar = async (p: Pesanan) => {
+    const nextStatus = p.status === "Sudah Bayar" ? "Belum" : "Sudah Bayar";
+    try {
+      const res = await fetch("/api/seragam", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rowIndex: p.rowIndex, status: nextStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPesanan((prev) =>
+          prev.map((item) =>
+            item.rowIndex === p.rowIndex ? { ...item, status: nextStatus } : item
+          )
+        );
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
                 <li key={s.nama} className={`flex items-center gap-3 py-2 ${done ? "opacity-50" : ""}`}>
                   <input type="checkbox" className="h-5 w-5" checked={on} disabled={done} onChange={() => toggle(s.nama)} />
                   <button className="flex-1 text-left text-sm" disabled={done} onClick={() => toggle(s.nama)}>
@@ -226,12 +290,27 @@ export default function SeragamPage() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Pesanan kelas {kelas}</h2>
           <p className="text-sm">
             {pesanan.length} siswa · <b>{rp(pesanan.reduce((t, p) => t + p.harga, 0))}</b>
           </p>
         </div>
+
+        {pesanan.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs">
+            <span className="font-semibold text-amber-900">
+              Notif Pesanan: {pesanan.filter((p) => p.status === "Sudah Bayar").length} Sudah Bayar ·{" "}
+              <span className="text-red-700">
+                {pesanan.filter((p) => p.status !== "Sudah Bayar").length} Belum Bayar
+              </span>
+            </span>
+            <span className="font-bold text-red-700">
+              Sisa Tagihan: {rp(pesanan.filter((p) => p.status !== "Sudah Bayar").reduce((t, p) => t + p.harga, 0))}
+            </span>
+          </div>
+        )}
+
         {!pesanan.length ? (
           <p className="py-4 text-center text-sm text-slate-500">Belum ada pesanan.</p>
         ) : (
@@ -244,18 +323,34 @@ export default function SeragamPage() {
                   <th className="p-2">Jenis</th>
                   <th className="p-2">Ukuran</th>
                   <th className="p-2 text-right">Harga</th>
+                  <th className="p-2 text-center">Pembayaran</th>
                 </tr>
               </thead>
               <tbody>
-                {pesanan.map((p, i) => (
-                  <tr key={i} className="border-b">
-                    <td className="p-2">{i + 1}</td>
-                    <td className="p-2">{p.nama}</td>
-                    <td className="p-2">{p.jenis}</td>
-                    <td className="p-2">{p.ukuran}</td>
-                    <td className="p-2 text-right">{rp(p.harga)}</td>
-                  </tr>
-                ))}
+                {pesanan.map((p, i) => {
+                  const lunas = p.status === "Sudah Bayar";
+                  return (
+                    <tr key={p.rowIndex || i} className="border-b">
+                      <td className="p-2">{i + 1}</td>
+                      <td className="p-2">{p.nama}</td>
+                      <td className="p-2">{p.jenis}</td>
+                      <td className="p-2">{p.ukuran}</td>
+                      <td className="p-2 text-right">{rp(p.harga)}</td>
+                      <td className="p-2 text-center">
+                        <button
+                          onClick={() => toggleBayar(p)}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                            lunas
+                              ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                              : "bg-amber-100 text-amber-900 hover:bg-amber-200"
+                          }`}
+                        >
+                          {lunas ? "✓ Sudah Bayar" : "Tandai Sudah Bayar"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
