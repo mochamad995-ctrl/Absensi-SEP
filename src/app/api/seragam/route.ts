@@ -7,6 +7,7 @@ import {
   SPREADSHEET_ID,
 } from "@/lib/sheets";
 import { getNowTimestampJakarta } from "@/lib/utils";
+import { PEMESANAN_SERAGAM_DIBUKA } from "@/lib/seragam";
 
 const SHEET = "Pesanan_Seragam";
 const HEADER = [
@@ -21,6 +22,13 @@ const HEADER = [
 ];
 const HARGA: Record<string, number> = { Putra: 145000, Putri: 155000 };
 const UKURAN = ["S", "M", "L", "XL", "XXL", "XXXL"];
+
+function responDitutup() {
+  return NextResponse.json(
+    { success: false, message: "Pemesanan kaos SEP sedang ditutup." },
+    { status: 403 }
+  );
+}
 
 async function ensureSheet() {
   const sheets = getSheetsClient();
@@ -53,6 +61,7 @@ function jenisFromGender(g: string) {
 }
 
 export async function GET(req: NextRequest) {
+  if (!PEMESANAN_SERAGAM_DIBUKA) return responDitutup();
   try {
     const mode = req.nextUrl.searchParams.get("mode");
     if (mode === "siswa") {
@@ -107,6 +116,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!PEMESANAN_SERAGAM_DIBUKA) return responDitutup();
   try {
     const body = await req.json();
     const walas = String(body?.walas || "").trim();
@@ -169,6 +179,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!PEMESANAN_SERAGAM_DIBUKA) return responDitutup();
   try {
     const { rowIndex, status } = await req.json();
     const rIdx = parseInt(String(rowIndex), 10);
