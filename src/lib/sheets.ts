@@ -59,6 +59,21 @@ export async function appendSheetValues(range: string, values: unknown[][]) {
   });
 }
 
+// Buat tab dengan baris judul kalau belum ada.
+export async function ensureSheet(title: string, header: string[]) {
+  const sheets = getSheetsClient();
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: SPREADSHEET_ID,
+    fields: "sheets.properties.title",
+  });
+  if (meta.data.sheets?.some((s) => s.properties?.title === title)) return;
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: SPREADSHEET_ID,
+    requestBody: { requests: [{ addSheet: { properties: { title } } }] },
+  });
+  await appendSheetValues(`${title}!A1`, [header]);
+}
+
 export interface EkstraInfo {
   nama: string;
   pengajar: string;
@@ -110,7 +125,7 @@ export async function getSiswaByEkstraDanGender(
       : normalisasiNamaEkstra(cleanSelected).toLowerCase();
   const genderTarget = match && match[2] ? normalisasiGender(match[2]) : "";
 
-  const rows = await getSheetValues("Data_Siswa!A2:G900");
+  const rows = await getSheetValues("Data_Siswa!A2:G3000");
   const result: StudentRecord[] = [];
 
   for (let i = 0; i < rows.length; i++) {

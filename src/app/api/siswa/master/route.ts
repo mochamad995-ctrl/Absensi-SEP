@@ -4,7 +4,7 @@ import { normalisasiGender, inferGenderFromKelas } from "@/lib/utils";
 
 export async function GET() {
   try {
-    const rows = await getSheetValues("Data_Siswa!A2:D900");
+    const rows = await getSheetValues("Data_Siswa!A2:D3000");
     const list = [];
 
     for (let i = 0; i < rows.length; i++) {

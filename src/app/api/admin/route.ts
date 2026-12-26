@@ -34,7 +34,7 @@ export async function GET() {
     const [infoRows, siswaRows, logRows, rapotRows, laptopRows] =
       await Promise.all([
         getSheetValues("Info_Ekstra!A2:C100").catch(() => [] as string[][]),
-        getSheetValues("Data_Siswa!A2:F900").catch(() => [] as string[][]),
+        getSheetValues("Data_Siswa!A2:F3000").catch(() => [] as string[][]),
         getSheetValues("Log_Absensi!A1:AZ1000").catch(() => [] as string[][]),
         getSheetValues("Nilai_Rapot!A2:H1000").catch(() => [] as string[][]),
         getSheetValues("Izin_Laptop!A2:F1000").catch(() => [] as string[][]),
