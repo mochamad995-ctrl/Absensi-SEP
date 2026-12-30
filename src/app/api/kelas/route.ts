@@ -98,7 +98,7 @@ async function samakanMaster(nama: string, kelas: string, gender: Gender) {
 
 // GET                → daftar kelas
 // GET ?kelas=X4      → siswa di kelas itu + pilihan bidang Putra/Putri
-// GET ?cari=nama     → cari siswa dari semua kelas
+// GET ?cari=nama     → cari siswa dari semua kelas + pilihan bidang (juga dipakai halaman admin)
 export async function GET(req: NextRequest) {
   try {
     const kelas = clean(req.nextUrl.searchParams.get("kelas"));
@@ -106,9 +106,10 @@ export async function GET(req: NextRequest) {
 
     if (cari) {
       if (cari.length < 3) return NextResponse.json({ success: true, hasil: [] });
-      const [siswa, master] = await Promise.all([
+      const [siswa, master, opsi] = await Promise.all([
         bacaSiswa(),
         getSheetValues(`${MASTER}!A2:C3000`),
+        opsiBidang(),
       ]);
       const terms = cari.split(" ");
       const cocok = (nama: string) => terms.every((t) => key(nama).includes(t));
@@ -118,7 +119,7 @@ export async function GET(req: NextRequest) {
         .filter((r) => clean(r[1]) && !ada.has(key(r[1])))
         .map((r) => ({ ...toSiswa([r[1], "", r[0], r[2]], 0) }));
       const hasil = [...siswa, ...belumTerdaftar].filter((s) => cocok(s.nama)).slice(0, 20);
-      return NextResponse.json({ success: true, hasil });
+      return NextResponse.json({ success: true, hasil, opsi });
     }
 
     if (!kelas) {
@@ -158,7 +159,7 @@ export async function PATCH(req: NextRequest) {
 
     if (key(s.bidang) !== key(bidang)) {
       await updateSheetValues(`${SISWA}!B${rowId}`, [[bidang]]);
-      await catatRiwayat(s.kelas, s.nama, s.ekstra, bidang, `Oleh walas: ${walas}`);
+      await catatRiwayat(s.kelas, s.nama, s.ekstra, bidang, walas === "Admin" ? "Oleh admin" : `Oleh walas: ${walas}`);
     }
     return NextResponse.json({
       success: true,

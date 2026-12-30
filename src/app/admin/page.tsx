@@ -17,10 +17,12 @@ import {
   ArrowLeft,
   Users,
   Save,
+  ArrowRightLeft,
 } from "lucide-react";
 import Link from "next/link";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import PindahBidangModal from "@/components/PindahBidangModal";
 
 interface AbsensiRow {
   displayName: string;
@@ -82,6 +84,7 @@ export default function AdminPage() {
   const [izinLaptop, setIzinLaptop] = useState<LaptopItem[]>([]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [pindahOpen, setPindahOpen] = useState(false);
   const [filterTanggalLaptop, setFilterTanggalLaptop] = useState("");
 
   // Bisyaroh Guru state
@@ -566,6 +569,13 @@ export default function AdminPage() {
         </div>
       </header>
 
+      {pindahOpen && (
+        <PindahBidangModal
+          onClose={() => setPindahOpen(false)}
+          onPindah={loadAdminData}
+        />
+      )}
+
       <main className="mx-auto max-w-7xl px-4 py-6 pb-20 md:px-8 space-y-5">
         {/* Search Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5eeff] bg-white p-4 shadow-sm">
@@ -579,6 +589,14 @@ export default function AdminPage() {
               className="w-full rounded-xl border border-[#c6c6cd] bg-[#f8f9ff] py-2.5 pl-10 pr-4 text-sm text-[#0b1c30] focus:border-[#006c4a] focus:bg-white focus:outline-none"
             />
           </div>
+
+          <button
+            onClick={() => setPindahOpen(true)}
+            className="flex items-center gap-1.5 rounded-xl bg-[#006c4a] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#005137]"
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Pindah Bidang
+          </button>
 
           {activeTab === "rapot" && (
             <button
