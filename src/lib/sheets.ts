@@ -49,6 +49,19 @@ export async function updateSheetValues(range: string, values: unknown[][]) {
   });
 }
 
+// Tulis banyak range dalam satu request. Pakai ini untuk menyimpan data per siswa:
+// Google membatasi jumlah request tulis per menit.
+export async function batchUpdateSheetValues(
+  data: { range: string; values: unknown[][] }[]
+) {
+  if (data.length === 0) return;
+  const sheets = getSheetsClient();
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: SPREADSHEET_ID,
+    requestBody: { valueInputOption: "USER_ENTERED", data },
+  });
+}
+
 export async function appendSheetValues(range: string, values: unknown[][]) {
   const sheets = getSheetsClient();
   await sheets.spreadsheets.values.append({
@@ -177,7 +190,7 @@ export async function getStatusHariIniMap(
   dateStr?: string
 ): Promise<Record<string, string>> {
   const today = dateStr || getTodayJakarta();
-  const rows = await getSheetValues("Log_Absensi!A1:AZ1000");
+  const rows = await getSheetValues("Log_Absensi!A1:ZZ");
   if (rows.length < 2) return {};
 
   const headers = rows[0];

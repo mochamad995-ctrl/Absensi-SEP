@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getSheetValues,
-  updateSheetValues,
+  batchUpdateSheetValues,
   appendSheetValues,
 } from "@/lib/sheets";
 import {
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     const nowTs = getNowTimestampJakarta();
 
     // 1. Baca Log_Absensi
-    const rows = await getSheetValues("Log_Absensi!A1:AZ1000");
+    const rows = await getSheetValues("Log_Absensi!A1:ZZ");
     const headers = rows[0] || [
       "TIMESTAMP",
       "TANGGAL",
@@ -53,6 +53,8 @@ export async function POST(req: NextRequest) {
       "STATUS",
       "KETERANGAN",
     ];
+
+    const updates: { range: string; values: unknown[][] }[] = [];
 
     let dateColIdx = -1;
     for (let c = 7; c < headers.length; c++) {
@@ -66,7 +68,7 @@ export async function POST(req: NextRequest) {
     if (dateColIdx === -1) {
       dateColIdx = Math.max(7, headers.length);
       const colLetter = colIndexToLetter(dateColIdx);
-      await updateSheetValues(`Log_Absensi!${colLetter}1`, [[today]]);
+      updates.push({ range: `Log_Absensi!${colLetter}1`, values: [[today]] });
     }
 
     const dateColLetter = colIndexToLetter(dateColIdx);
@@ -95,10 +97,10 @@ export async function POST(req: NextRequest) {
       const existingRow = existingMap.get(key);
 
       if (existingRow) {
-        await updateSheetValues(
-          `Log_Absensi!${dateColLetter}${existingRow}`,
-          [[status]]
-        );
+        updates.push({
+          range: `Log_Absensi!${dateColLetter}${existingRow}`,
+          values: [[status]],
+        });
       } else {
         const newRow = new Array(dateColIdx + 1).fill("");
         newRow[0] = nowTs;
@@ -113,6 +115,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    await batchUpdateSheetValues(updates);
     if (rowsToAppend.length > 0) {
       await appendSheetValues("Log_Absensi!A1", rowsToAppend);
     }

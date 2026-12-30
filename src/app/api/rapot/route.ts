@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getSheetValues,
   getSiswaByEkstraDanGender,
-  updateSheetValues,
+  batchUpdateSheetValues,
   appendSheetValues,
 } from "@/lib/sheets";
 import {
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
         : normalisasiNamaEkstra(cleanSelected).toLowerCase();
 
     const [rapotRows, baseStudents] = await Promise.all([
-      getSheetValues("Nilai_Rapot!A2:H1000").catch(() => [] as string[][]),
+      getSheetValues("Nilai_Rapot!A2:H").catch(() => [] as string[][]),
       getSiswaByEkstraDanGender(cleanSelected),
     ]);
 
@@ -89,9 +89,8 @@ export async function POST(req: NextRequest) {
     }
 
     const nowTs = getNowTimestampJakarta();
-    const existingRows = await getSheetValues("Nilai_Rapot!B2:E1000").catch(
-      () => [] as string[][]
-    );
+    // Kalau gagal dibaca, batalkan: menganggapnya kosong akan menggandakan semua nilai.
+    const existingRows = await getSheetValues("Nilai_Rapot!B2:E");
     const existingMap = new Map<string, number>();
 
     for (let r = 0; r < existingRows.length; r++) {
@@ -103,6 +102,7 @@ export async function POST(req: NextRequest) {
     }
 
     const rowsToAppend: unknown[][] = [];
+    const updates: { range: string; values: unknown[][] }[] = [];
     let updatedCount = 0;
 
     for (const it of items) {
@@ -122,10 +122,13 @@ export async function POST(req: NextRequest) {
       const existingRow = existingMap.get(key);
 
       if (existingRow) {
-        await updateSheetValues(`Nilai_Rapot!A${existingRow}`, [[nowTs]]);
-        await updateSheetValues(`Nilai_Rapot!F${existingRow}:H${existingRow}`, [
-          [numericNilai, konv.predikat, konv.deskripsi],
-        ]);
+        updates.push(
+          { range: `Nilai_Rapot!A${existingRow}`, values: [[nowTs]] },
+          {
+            range: `Nilai_Rapot!F${existingRow}:H${existingRow}`,
+            values: [[numericNilai, konv.predikat, konv.deskripsi]],
+          }
+        );
         updatedCount++;
       } else {
         rowsToAppend.push([
@@ -141,6 +144,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    await batchUpdateSheetValues(updates);
     if (rowsToAppend.length > 0) {
       await appendSheetValues("Nilai_Rapot!A1", rowsToAppend);
     }
