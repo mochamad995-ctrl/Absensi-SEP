@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { Fragment, useEffect, useState, useMemo } from "react";
 import {
   Lock,
   LogOut,
@@ -18,6 +18,7 @@ import {
   Users,
   Save,
   ArrowRightLeft,
+  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import jsPDF from "jspdf";
@@ -66,6 +67,45 @@ interface LaptopItem {
 
 const ADMIN_SESSION_KEY = "presensi_sep_admin_auth_v1";
 
+// Sama dengan hitungan "Sudah Dinilai" di API: nilai harus berupa angka.
+const sudahDinilai = (s: AllRapotItem) => !isNaN(parseFloat(s.nilai));
+
+function DaftarNilai({ siswa }: { siswa: AllRapotItem[] }) {
+  const urut = [...siswa].sort((a, b) =>
+    a.nama.localeCompare(b.nama, "id", { sensitivity: "base" })
+  );
+  const kelompok = [
+    { judul: "Belum dinilai", warna: "text-[#ba1a1a]", isi: urut.filter((s) => !sudahDinilai(s)) },
+    { judul: "Sudah dinilai", warna: "text-[#006c4a]", isi: urut.filter(sudahDinilai) },
+  ];
+  return (
+    <div className="sticky left-4 grid w-[calc(100vw-4.25rem)] gap-4 md:static md:w-auto md:grid-cols-2">
+      {kelompok.map((k) => (
+        <div key={k.judul} className="rounded-xl border border-[#e5eeff] bg-white p-4">
+          <h3 className={`mb-2 text-sm font-bold ${k.warna}`}>
+            {k.judul} ({k.isi.length})
+          </h3>
+          {k.isi.length === 0 ? (
+            <p className="text-xs text-[#45464d]">Tidak ada.</p>
+          ) : (
+            <ol className="divide-y divide-[#eff4ff] text-sm">
+              {k.isi.map((s, i) => (
+                <li key={i} className="flex items-baseline gap-2 py-1.5">
+                  <span className="w-6 shrink-0 text-xs text-[#45464d]">{i + 1}.</span>
+                  <span className="min-w-0 flex-1">
+                    {s.nama} <span className="text-xs text-[#45464d]">· {s.kelas || "-"}</span>
+                  </span>
+                  {sudahDinilai(s) && <b className="shrink-0">{s.nilai}</b>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const [isAuth, setIsAuth] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
@@ -85,6 +125,7 @@ export default function AdminPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [pindahOpen, setPindahOpen] = useState(false);
+  const [rapotOpen, setRapotOpen] = useState("");
   const [filterTanggalLaptop, setFilterTanggalLaptop] = useState("");
 
   // Bisyaroh Guru state
@@ -720,6 +761,10 @@ export default function AdminPage() {
 
         {/* TAB 2: REKAP RAPOT */}
         {activeTab === "rapot" && (
+          <>
+          <p className="text-xs text-[#45464d]">
+            Klik nama ekstra untuk melihat siswa yang sudah dan belum dinilai.
+          </p>
           <div className="overflow-x-auto rounded-xl border border-[#e5eeff] bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#e5eeff] bg-[#eff4ff] text-xs font-bold uppercase text-[#45464d]">
@@ -734,9 +779,25 @@ export default function AdminPage() {
               </thead>
               <tbody className="divide-y divide-[#eff4ff]">
                 {filteredRapot.map((row) => (
-                  <tr key={row.displayName} className="hover:bg-[#f8f9ff]">
+                  <Fragment key={row.displayName}>
+                  <tr
+                    onClick={() =>
+                      setRapotOpen(rapotOpen === row.displayName ? "" : row.displayName)
+                    }
+                    className="cursor-pointer hover:bg-[#f8f9ff]"
+                  >
                     <td className="px-4 py-3 font-bold text-[#0b1c30]">
-                      {row.displayName}
+                      <button
+                        aria-expanded={rapotOpen === row.displayName}
+                        className="flex items-center gap-2 text-left"
+                      >
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-[#45464d] transition-transform ${
+                            rapotOpen === row.displayName ? "" : "-rotate-90"
+                          }`}
+                        />
+                        {row.displayName}
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-xs text-[#45464d]">
                       {row.pengajar}
@@ -754,10 +815,21 @@ export default function AdminPage() {
                       {row.rataRata}
                     </td>
                   </tr>
+                  {rapotOpen === row.displayName && (
+                    <tr>
+                      <td colSpan={6} className="bg-[#f8f9ff] px-4 py-4">
+                        <DaftarNilai
+                          siswa={allRapot.filter((s) => s.ekstra === row.displayName)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* TAB 3: REKAP IZIN LAPTOP */}
